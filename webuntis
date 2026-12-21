@@ -598,8 +598,9 @@ def cmd_absences(args, client):
         if not abw:
             print(f"{e['student']}\tkeine Abwesenheiten zwischen {von} und {bis}")
         for a in abw:
-            print(f"{a.get('startDate')}\t{e['student']}\t{a.get('reason')}"
-                  f"\t{a.get('excuseStatus')}")
+            print(f"{a.get('id')}\t{a.get('startDate')}\t"
+                  f"{uhrzeit(a['startTime'])}-{uhrzeit(a['endTime'])}\t"
+                  f"{e['student']}\t{a.get('reason')}\t{a.get('excuseStatus')}")
 
 
 def hhmm(wert):
@@ -1080,7 +1081,7 @@ def parser_bauen():
     ad = absub.add_parser("delete", parents=[gemeinsam],
                           help="eigene Meldung loeschen, solange bearbeitbar")
     ad.add_argument("--student", required=True, help="Name oder id")
-    ad.add_argument("id", type=int, help="id aus 'absences --json'")
+    ad.add_argument("id", type=int, help="id aus 'absences'")
 
     o = sub.add_parser("officehours", parents=[gemeinsam],
                        help="Sprechstunden der Lehrkraefte")

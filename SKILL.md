@@ -78,9 +78,9 @@ Passwort auf dem Terminal abfragt.
 | `timetable` | Stundenplan (`--student`, `--class`, `--date`, `--days`) |
 | `news` | Tagesnachrichten der Schule (`--date`) |
 | `homework` | Hausaufgaben (`--student`, `--date`, `--days`); ohne `--student` alle Kinder, jede Zeile mit Kind; erste Spalte ist das Abgabedatum (`dueDate`), das Aufgabedatum (`date`) nur mit `--json` |
-| `absences` | Abwesenheiten (`--student`, `--date`, `--days`); ohne `--student` alle Kinder, jede Zeile mit Kind |
+| `absences` | Abwesenheiten (`--student`, `--date`, `--days`); ohne `--student` alle Kinder; je Zeile id, Datum, Zeit, Kind, Grund, Status |
 | `absence report` | Abwesenheit melden (`--student`, `--date`, `--end-date`, `--start`/`--end` HH:MM, `--reason`, `--text`, `--dry-run`) |
-| `absence delete <id>` | Eigene Meldung löschen, solange `canEdit` (`--student`) |
+| `absence delete <id>` | Eigene Meldung löschen, solange `canEdit` (`--student`; id aus `absences`) |
 | `officehours` | Sprechstunden der Lehrkräfte (`--class`, `--teacher`, `--date`, `--weeks`); mit `--class` samt Fächern in der Klasse |
 | `teachers` | Alle Lehrkräfte einer Klasse (`--class`) oder eines Kindes (`--student`) mit Fächern und nächster Sprechstunde (`--date`) |
 | `parentsday info` | Elternsprechtag: Datum, Status, Buchungsfenster (`--id`, sonst der angekündigte) |
