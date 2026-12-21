@@ -2,11 +2,12 @@
 name: webuntis
 description: >
   WebUntis für Erziehungsberechtigte: Stundenplan der Kinder, Tagesnachrichten
-  der Schule, Hausaufgaben, Abwesenheiten, Sprechstunden der Lehrkräfte, die
+  der Schule, Hausaufgaben, Abwesenheiten (lesen, melden, löschen), Sprechstunden der Lehrkräfte, die
   Termine am Elternsprechtag (lesen, buchen, stornieren) und das Mitteilungs-Center (Posteingang lesen, an Lehrkräfte schreiben). Läuft
   headless über die REST-API, Passwort aus dem macOS-Schlüsselbund - kein
   Browser nötig. Auch bei "was hat mein Kind morgen", "Stundenplan diese
   Woche", "gibt es neue Nachrichten in WebUntis", "schreib der Lehrerin",
+  "melde mein Kind krank", "trag den Arzttermin als Abwesenheit ein",
   "fällt eine Stunde aus", "wann hat die Lehrerin Sprechstunde",
   "welche Sprechtagstermine haben wir", "was ist am Sprechtag noch frei", "buch den Sprechtagstermin".
   Trigger: /webuntis.
@@ -78,6 +79,8 @@ Passwort auf dem Terminal abfragt.
 | `news` | Tagesnachrichten der Schule (`--date`) |
 | `homework` | Hausaufgaben (`--student`, `--date`, `--days`); ohne `--student` alle Kinder, jede Zeile mit Kind; erste Spalte ist das Abgabedatum (`dueDate`), das Aufgabedatum (`date`) nur mit `--json` |
 | `absences` | Abwesenheiten (`--student`, `--date`, `--days`); ohne `--student` alle Kinder, jede Zeile mit Kind |
+| `absence report` | Abwesenheit melden (`--student`, `--date`, `--end-date`, `--start`/`--end` HH:MM, `--reason`, `--text`, `--dry-run`) |
+| `absence delete <id>` | Eigene Meldung löschen, solange `canEdit` (`--student`) |
 | `officehours` | Sprechstunden der Lehrkräfte (`--class`, `--teacher`, `--date`, `--weeks`); mit `--class` samt Fächern in der Klasse |
 | `teachers` | Alle Lehrkräfte einer Klasse (`--class`) oder eines Kindes (`--student`) mit Fächern und nächster Sprechstunde (`--date`) |
 | `parentsday info` | Elternsprechtag: Datum, Status, Buchungsfenster (`--id`, sonst der angekündigte) |
@@ -114,6 +117,8 @@ python3 "$SKILL_DIR/webuntis" timetable --class 2a --days 5
 python3 "$SKILL_DIR/webuntis" news --date heute
 python3 "$SKILL_DIR/webuntis" homework --student Ben --date heute --days 3
 python3 "$SKILL_DIR/webuntis" absences --student Ben --date 2026-09-14 --days 90
+python3 "$SKILL_DIR/webuntis" absence report --student Ben --date morgen \
+    --start 07:40 --end 11:25 --reason Arzttermin --dry-run
 python3 "$SKILL_DIR/webuntis" officehours --class 2a --weeks 2
 python3 "$SKILL_DIR/webuntis" officehours --teacher MUS --date morgen
 python3 "$SKILL_DIR/webuntis" teachers --student Anna
@@ -194,6 +199,7 @@ andere Bereiche frei:
 | Mitteilungen senden (Skript) | v2 seit 18.09.2026, scharf gelaufen seit November 2026, Anhänge seit 22.11.2026, siehe unten |
 | Hausaufgaben | funktioniert, liefert Daten (geprüft 23.11.2026); nur was die Lehrkraft einträgt, nicht jede trägt ein |
 | Abwesenheiten | funktioniert, nur je Kind mit `studentId` (ohne: HTTP 500) |
+| Abwesenheit melden/löschen | erlaubt (`canReportAbsence`, `canDelete`); `report` aus HAR vom 21.12.2026, Dry-Run verifiziert, scharf noch nicht aus dem Script |
 | Sprechstunden | funktioniert (`officehours`); Anmeldung laut Einstellungen erlaubt, im Script noch nicht |
 | Elternsprechtag | funktioniert (`parentsday`): lesen, buchen, stornieren |
 | Prüfungen | HTTP 403 -- für Eltern gesperrt |
@@ -275,8 +281,32 @@ fragt `absences` je Kind einzeln. `excuseStatusId`: `-1` alle, `-2`
 entschuldigt, `-3` nicht entschuldigt, `0` offen (Liste aus
 `/api/classreg/absences/meta`). Laut `meta` dürfte der Eltern-Account
 Abwesenheiten auch melden und entschuldigen (`canReportAbsence`,
-`canExcuse`) -- diese schreibenden Requests sind nicht aufgezeichnet und im
-Script nicht nachgebaut.
+`canExcuse`, `canDelete`).
+
+**Melden und löschen** (aus einem HAR vom 21.12.2026): Cookie-Session plus
+`X-CSRF-Token` aus `main.do` wie beim Sprechtag, **kein** Bearer-Token.
+
+```
+POST   /api/classreg/absences/students/self
+{"startDate":20261221,"startTime":1225,"endDate":20261221,"endTime":1500,
+ "text":"...","reasonId":67,"studentId":<id>}
+
+DELETE /api/classreg/absences/students
+{"absenceIds":[<id>]}
+```
+
+Uhrzeiten als Zahl `HHMM`, Gründe (`reasonId`) aus `meta` -- `report` nimmt
+Name oder id und listet bei einem unbekannten Grund alle auf. Die Antwort
+auf `report` enthält `result` (die neue Abwesenheit samt `id`) und
+`conflicts`. Beobachtet: eine Meldung mit Grund "Arzttermin" kam sofort als
+`entschuldigt` zurück, "krank"-Meldungen bleiben offen, bis die Schule sie
+bearbeitet. `canEdit` war nur bei der Meldung desselben Tages `true`, alle
+älteren `false` -- `delete` prüft das vorher und löscht nur dann.
+Mehrtägige Meldungen (`--end-date`) sind nicht aufgezeichnet, nur angenommen.
+
+`report` und `delete` schreiben ins Klassenbuch. Vor dem Aufruf **beim User
+bestätigen lassen** (Kind, Zeitraum, Grund, Text; bei `report` mit
+`--dry-run` zeigen).
 
 ### Sprechstunden
 
