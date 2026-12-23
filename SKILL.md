@@ -199,7 +199,7 @@ andere Bereiche frei:
 | Mitteilungen senden (Skript) | v2 seit 18.09.2026, scharf gelaufen seit November 2026, Anhänge seit 22.11.2026, siehe unten |
 | Hausaufgaben | funktioniert, liefert Daten (geprüft 23.11.2026); nur was die Lehrkraft einträgt, nicht jede trägt ein |
 | Abwesenheiten | funktioniert, nur je Kind mit `studentId` (ohne: HTTP 500) |
-| Abwesenheit melden/löschen | erlaubt (`canReportAbsence`, `canDelete`); `report` aus HAR vom 21.12.2026, Dry-Run verifiziert, scharf noch nicht aus dem Script |
+| Abwesenheit melden/löschen | erlaubt (`canReportAbsence`, `canDelete`); `report` aus HAR vom 21.12.2026, scharf aus dem Script am 23.12.2026: nicht gespeichert (id -1, siehe unten) |
 | Sprechstunden | funktioniert (`officehours`); Anmeldung laut Einstellungen erlaubt, im Script noch nicht |
 | Elternsprechtag | funktioniert (`parentsday`): lesen, buchen, stornieren |
 | Prüfungen | HTTP 403 -- für Eltern gesperrt |
@@ -303,6 +303,13 @@ auf `report` enthält `result` (die neue Abwesenheit samt `id`) und
 bearbeitet. `canEdit` war nur bei der Meldung desselben Tages `true`, alle
 älteren `false` -- `delete` prüft das vorher und löscht nur dann.
 Mehrtägige Meldungen (`--end-date`) sind nicht aufgezeichnet, nur angenommen.
+
+**HTTP 200 mit `result.id` -1 heißt: nicht gespeichert**, auch bei leeren
+`conflicts`; `report` bricht dann mit Fehler ab. Beobachtet am 23.12.2026 um
+07:58 bei einer Meldung ab 07:40; eine Meldung ab 08:35 über einen anderen Weg
+wurde kurz danach gespeichert. Vermutlich darf der Beginn nicht in der
+Vergangenheit liegen (nicht belegt). Nicht wiederholen, sondern dem User einen
+späteren Beginn oder eine Mitteilung an die Lehrkraft vorschlagen.
 
 `report` und `delete` schreiben ins Klassenbuch. Vor dem Aufruf **beim User
 bestätigen lassen** (Kind, Zeitraum, Grund, Text; bei `report` mit

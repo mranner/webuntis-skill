@@ -649,9 +649,13 @@ def cmd_absence(args, client):
         daten = abwesenheit_schreiben(client, "POST",
                                       "/api/classreg/absences/students/self",
                                       nutzlast, "Abwesenheit melden")
+        r = daten["result"]
+        # HTTP 200 mit id -1: angenommen, aber nicht gespeichert
+        if r["id"] == -1:
+            raise Fehler("Abwesenheit NICHT gespeichert (Server antwortet mit id -1). "
+                         "Moeglicher Grund: der Beginn liegt schon in der Vergangenheit.")
         if ausgabe(daten, args.json):
             return
-        r = daten["result"]
         print(f"Gemeldet: id {r['id']}, {kind['name']}, {r['startDate']} "
               f"{uhrzeit(r['startTime'])} bis {r['endDate']} {uhrzeit(r['endTime'])}, "
               f"{r.get('reason')}, Status {r.get('excuseStatus') or 'offen'}")
